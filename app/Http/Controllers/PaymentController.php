@@ -601,6 +601,27 @@ class PaymentController extends Controller
                 ->where('status', 'pending')
                 ->get();
 
+            // The IPN often arrives before the customer returns and has already
+            // completed the payment, so show success instead of an error
+            if ($transactions->isEmpty() && $tranId) {
+                $completed = PaymentTransaction::where('notes', 'like', '%' . $tranId . '%')
+                    ->where('status', 'completed')
+                    ->first();
+
+                if ($completed) {
+                    $frontendUrl = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000'));
+                    if ($completed->transaction_type === 'customer_payment') {
+                        $path = '/customer/my-booking';
+                    } elseif ($completed->transaction_type === 'online_payment' && strpos($completed->notes, 'Admin to Worker') !== false) {
+                        $path = '/payments';
+                    } else {
+                        $path = '/worker/submit-payment';
+                    }
+
+                    return $this->htmlRedirect($frontendUrl . $path . '?status=success&transaction_id=' . $completed->id);
+                }
+            }
+
             if ($transactions->isEmpty()) {
                 Log::error('SSL Commerz success: Transaction not found', ['tran_id' => $tranId]);
                 $frontendUrl = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000'));
@@ -698,6 +719,7 @@ class PaymentController extends Controller
                 return $this->htmlRedirect($redirectUrl);
             } else {
                 // Validation failed
+                $transaction = $primaryTransaction;
                 $isCustomerPayment = $request->input('value_d') === 'customer_payment' 
                     || ($transaction && $transaction->transaction_type === 'customer_payment');
                 $isAdminToWorkerPayment = $request->input('value_d') === 'admin_to_worker_payment'
