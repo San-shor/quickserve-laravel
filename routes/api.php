@@ -67,7 +67,6 @@ Route::middleware(['jwt.auth'])->group(function () {
         Route::put('/services/{id}', [ServiceController::class, 'updateServices']);
         Route::delete('/services/{id}', [ServiceController::class, 'deleteServices']);
     });
-    Route::get('/getServices', [ServiceController::class, 'getServices']);
 
     // Get bookings for the authenticated worker
     Route::get('/booking/worker/jobs', [BookingController::class, 'getBookingsByWorker']);
@@ -83,6 +82,7 @@ Route::middleware(['jwt.auth'])->group(function () {
 
 
 Route::get('/getWorkers', [WorkerController::class, 'getAllWorkers']);
+Route::get('/getServices', [ServiceController::class, 'getServices']);
 
 // Place the search route BEFORE parameterised worker routes to avoid conflicts
 Route::get('/workers/search', [WorkerController::class, 'searchWorkers']);
