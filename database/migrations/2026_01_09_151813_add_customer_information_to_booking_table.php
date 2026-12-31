@@ -15,10 +15,10 @@ return new class extends Migration
     {
         Schema::table('booking', function (Blueprint $table) {
             $table->string('customer_name')->nullable()->after('customer_id');
-            $table->string('customer_email')->nullable()->after('customer_name');
-            $table->string('customer_phone')->nullable()->after('customer_email');
-            $table->text('service_address')->nullable()->after('customer_phone');
-            $table->text('special_instructions')->nullable()->after('service_address');
+            $table->string('customer_email')->nullable();
+            $table->string('customer_phone')->nullable();
+            $table->text('service_address')->nullable();
+            $table->text('special_instructions')->nullable();
         });
     }
 

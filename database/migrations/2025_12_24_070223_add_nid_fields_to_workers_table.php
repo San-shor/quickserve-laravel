@@ -16,10 +16,10 @@ return new class extends Migration
         Schema::table('workers', function (Blueprint $table) {
             //
             $table->string('nid', 20)->unique()->nullable()->after('phone');
-            $table->boolean('nid_verified')->default(false)->after('nid');
-            $table->timestamp('nid_verified_at')->nullable()->after('nid_verified');
+            $table->boolean('nid_verified')->default(false);
+            $table->timestamp('nid_verified_at')->nullable();
             $table->string('nid_front_image')->nullable()->after('image');
-            $table->string('nid_back_image')->nullable()->after('nid_front_image');
+            $table->string('nid_back_image')->nullable();
         });
     }
 
