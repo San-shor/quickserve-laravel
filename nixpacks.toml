@@ -4,13 +4,7 @@ nixPkgs = ['php82', 'php82Packages.composer']
 [phases.install]
 cmds = ['composer install --no-dev --optimize-autoloader --no-interaction']
 
-[phases.build]
-cmds = [
-    'php artisan config:clear',
-    'php artisan cache:clear',
-    'php artisan config:cache',
-    'php artisan route:cache'
-]
-
+# Config is cached at start, not at build, because the host's
+# environment variables are only final when the app starts.
 [start]
-cmd = 'php artisan serve --host=0.0.0.0 --port=$PORT'
+cmd = 'php artisan config:cache && php artisan route:cache && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=$PORT'
