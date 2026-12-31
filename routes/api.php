@@ -40,7 +40,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware(['jwt.auth'])->group(function () {
 
-    Route::get('/users', [AuthController::class, 'getAllUsers']);
+    Route::get('/users', [AuthController::class, 'getAllUsers'])->middleware('role:Admin,Moderator');
     // User profile routes (for Admin, Moderator, Customer)
     Route::get('/user/profile', [AuthController::class, 'getProfile']);
     Route::patch('/user/profile', [AuthController::class, 'updateProfile']);
@@ -98,23 +98,19 @@ Route::get('/reviews', [ReviewController::class, 'getAllReviews']);
 Route::get('/workers/{workerId}/reviews', [ReviewController::class, 'getWorkerReviews']);
 Route::get('/bookings/{bookingId}/review', [ReviewController::class, 'getBookingReview']);
 
-// Customer routes
-Route::get('/customers', [CustomerController::class, 'getAllCustomers']);
-Route::get('/customers/paginated', [CustomerController::class, 'getPaginated']);
-
+// Customer and moderator management (Admin only)
 Route::middleware(['jwt.auth', 'role:Admin'])->group(function () {
+    Route::get('/customers', [CustomerController::class, 'getAllCustomers']);
+    Route::get('/customers/paginated', [CustomerController::class, 'getPaginated']);
     Route::patch('/customers/{id}', [CustomerController::class, 'updateCustomer']);
     Route::delete('/customers/{id}', [CustomerController::class, 'deleteCustomer']);
     
-    // Moderator management routes (Admin only)
+    Route::get('/moderators', [ModeratorController::class, 'getAllModerators']);
+    Route::get('/moderators/paginated', [ModeratorController::class, 'getPaginated']);
+    Route::get('/moderators/{id}', [ModeratorController::class, 'getSingleModerator'])->whereNumber('id');
     Route::patch('/moderators/{id}', [ModeratorController::class, 'updateModerator']);
     Route::delete('/moderators/{id}', [ModeratorController::class, 'deleteModerator']);
 });
-
-// Moderator routes (public get)
-Route::get('/moderators', [ModeratorController::class, 'getAllModerators']);
-Route::get('/moderators/paginated', [ModeratorController::class, 'getPaginated']);
-Route::get('/moderators/{id}', [ModeratorController::class, 'getSingleModerator'])->whereNumber('id');
 
 // Password reset routes
 Route::post('/password/forgot', [PasswordResetController::class, 'forgotPassword']);
@@ -124,19 +120,19 @@ Route::get('/password/reset/{token}', [PasswordResetController::class, 'verifyTo
 
 Route::prefix('service-subcategories')->group(function () {
     Route::get('/', [ServiceCategoryController::class, 'getServicecategory']);
-    Route::post('/', [ServiceCategoryController::class, 'createServiceCategory']);
+    Route::post('/', [ServiceCategoryController::class, 'createServiceCategory'])->middleware(['jwt.auth', 'role:Admin']);
     Route::get('/{id}',[ServiceCategoryController::class,'getServicecategoryById']);
    
 });
 
-Route::prefix('/booking')->group(function () {
+Route::prefix('/booking')->middleware('jwt.auth')->group(function () {
     Route::post('/', [BookingController::class, 'createBooking']);
     // Single booking by ID (model binding)
     Route::get('/{booking}', [BookingController::class, 'getBooking']);
     // All bookings for a customer by customer_id
     Route::get('/customer/{customerId}', [BookingController::class, 'getBookingsByCustomer']);
     Route::post('/batch', [BookingController::class, 'batchStore']);
-    Route::get('/',[BookingController::class,'getAllBookings']);
+    Route::get('/', [BookingController::class, 'getAllBookings'])->middleware('role:Admin,Moderator');
 });
 
 // Removed duplicate route - already defined above in jwt.auth middleware group

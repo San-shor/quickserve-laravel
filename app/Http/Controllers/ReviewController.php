@@ -119,7 +119,7 @@ class ReviewController extends Controller
             $worker = \App\Models\Worker::findOrFail($workerId);
             
             $reviews = Review::where('worker_id', $workerId)
-                ->with(['customer', 'booking'])
+                ->with(['customer:id,name', 'booking:id,service_id,service_subcategory_id'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -151,7 +151,7 @@ class ReviewController extends Controller
     {
         try {
             $review = Review::where('booking_id', $bookingId)
-                ->with(['customer', 'worker', 'booking'])
+                ->with(['customer:id,name', 'worker', 'booking:id,service_id,service_subcategory_id'])
                 ->first();
 
             if (!$review) {
@@ -185,8 +185,9 @@ class ReviewController extends Controller
             $limit = $request->input('limit', 10); // Default to 10, can be customized
             
             $reviews = Review::with([
-                'customer', 
-                'worker', 
+                'customer:id,name',
+                'worker',
+                'booking:id,service_id,service_subcategory_id',
                 'booking.serviceSubcategory',
                 'booking.service'
             ])

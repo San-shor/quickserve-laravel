@@ -20,10 +20,27 @@ class BookingController extends Controller
     }
 
     /**
+     * Staff can act for any customer, everyone else only for themselves.
+     */
+    private function canActFor($customerId): bool
+    {
+        $user = auth()->user();
+
+        return $user && ($user->isStaff() || (int) $customerId === (int) $user->id);
+    }
+
+    /**
      * Create one or more bookings for a single customer.
      */
     public function createBooking(BookingRequest $request): JsonResponse
     {
+        if (!$this->canActFor($request->input('user_id'))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only book for your own account'
+            ], 403);
+        }
+
         try {
             $bookings = $this->bookingService->createBooking($request->validated());
 
@@ -63,6 +80,15 @@ class BookingController extends Controller
      */
     public function getBooking(Booking $booking): JsonResponse
     {
+        $isAssignedWorker = $booking->worker && $booking->worker->user_id === auth()->id();
+
+        if (!$isAssignedWorker && !$this->canActFor($booking->customer_id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view this booking'
+            ], 403);
+        }
+
         return response()->json([
             'success' => true,
             'data' => new BookingResource(
@@ -76,6 +102,13 @@ class BookingController extends Controller
      */
     public function getBookingsByCustomer($customerId): JsonResponse
     {
+        if (!$this->canActFor($customerId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only view your own bookings'
+            ], 403);
+        }
+
         $bookings = Booking::where('customer_id', $customerId)
             ->with(['customer', 'worker', 'service', 'serviceSubcategory'])
             ->orderByDesc('created_at')
@@ -93,6 +126,13 @@ class BookingController extends Controller
      */
     public function batchStore(BatchBookingRequest $request): JsonResponse
     {
+        if (!collect($request->input('bookings'))->every(fn ($booking) => $this->canActFor($booking['user_id']))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only book for your own account'
+            ], 403);
+        }
+
         try {
             $bookings = $this->bookingService->createBatchBooking($request->validated());
 

@@ -45,6 +45,28 @@ class Worker extends Model
         'average_rating',
         'total_reviews',
     ];
+    /**
+     * Hide private fields depending on who is asking.
+     * Staff and the worker themselves see everything, other logged-in users
+     * see contact details, and visitors see only the public profile.
+     */
+    public function getHidden()
+    {
+        $viewer = auth()->user();
+
+        if ($viewer && ($viewer->isStaff() || $viewer->id === $this->user_id)) {
+            return $this->hidden;
+        }
+
+        $private = ['nid', 'nid_front_image', 'nid_back_image', 'address'];
+
+        if (!$viewer) {
+            array_push($private, 'email', 'phone');
+        }
+
+        return array_merge($this->hidden, $private);
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

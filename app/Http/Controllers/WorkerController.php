@@ -547,7 +547,6 @@ public function searchWorkers(Request $request)
         if (!empty($searchTerm)) {
             $query->where(function($q) use ($searchTerm) {
                 $q->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($searchTerm) . '%'])
-                  ->orWhereRaw('LOWER(email) LIKE ?', ['%' . strtolower($searchTerm) . '%'])
                   ->orWhereHas('services', function($serviceQuery) use ($searchTerm) {
                       $serviceQuery->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($searchTerm) . '%']);
                   });

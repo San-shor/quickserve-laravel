@@ -69,6 +69,11 @@ class User extends Authenticatable implements JWTSubject
         return $this->role === 'Moderator';
     }
 
+    public function isStaff(): bool
+    {
+        return $this->hasAnyRole(['Admin', 'Moderator']);
+    }
+
     public function isWorker()
     {
         return $this->role === 'Worker';

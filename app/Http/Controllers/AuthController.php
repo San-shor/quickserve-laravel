@@ -19,7 +19,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
-            'role' => 'required|in:Admin,Moderator,Worker,Customer',
+            'role' => 'required|in:Moderator,Worker,Customer',
             'phone' => 'nullable|string|max:20',
         ]);
 
@@ -29,6 +29,14 @@ class AuthController extends Controller
                 'message' =>'Validation failed',
                 'errors' => $validator->errors()
             ], 422);
+        }
+
+        // Admin accounts can't be created here; only an Admin can add a Moderator
+        if ($request->role === 'Moderator' && !auth()->user()?->isAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only an admin can create moderator accounts'
+            ], 403);
         }
 
         try {
